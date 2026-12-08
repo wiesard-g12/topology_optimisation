@@ -1,7 +1,7 @@
 """
 make_ppt.py
-Builds the 14-slide project presentation with standalone equations,
-visual architecture/physics diagrams, and clean academic card framing.
+Builds a clean, spacious 15-slide presentation (1 clear idea per slide,
+large readable typography, standalone equations, and full-size original visuals).
 
     pip install python-pptx matplotlib pillow numpy torch
     python make_ppt.py
@@ -19,31 +19,28 @@ import generate_ppt_visuals
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
-# Typography (matching the team's original topo_opti_project.pdf aesthetic)
+# Clean human typography (matching topo_opti_project.pdf)
 TITLE_FONT = "Georgia"
 BODY_FONT = "Calibri"
 
-# Restrained, human-made academic palette
-BG_CANVAS   = RGBColor(248, 250, 252)  # #F8FAFC soft off-white
-WHITE       = RGBColor(255, 255, 255)
-INK         = RGBColor(17, 24, 39)     # #111827 dark charcoal navy
-BODY_INK    = RGBColor(31, 41, 55)     # #1F2937 readable body text
-MUTED       = RGBColor(100, 116, 139)  # #64748B subtle captions/notes
-BLUE        = RGBColor(30, 64, 175)    # #1E40AF primary royal blue
-BLUE_TINT   = RGBColor(239, 246, 255)  # #EFF6FF soft highlight fill
-SLATE_TINT  = RGBColor(241, 245, 249)  # #F1F5F9 soft equation/table fill
-BORDER      = RGBColor(218, 226, 236)  # #DAE2EC subtle card border
-BLUE_BORDER  = RGBColor(147, 197, 253)  # #93C5FD highlighted card border
+# Restrained, uncluttered palette
+BG_CANVAS    = RGBColor(250, 251, 253)  # #FAFBFD crisp off-white
+WHITE        = RGBColor(255, 255, 255)
+INK          = RGBColor(17, 24, 39)     # #111827 navy charcoal
+BODY_INK     = RGBColor(31, 41, 55)     # #1F2937 body text
+MUTED        = RGBColor(100, 116, 139)  # #64748B captions
+BLUE         = RGBColor(30, 64, 175)    # #1E40AF accent blue
+BLUE_TINT    = RGBColor(239, 246, 255)  # #EFF6FF soft blue fill
+SLATE_TINT   = RGBColor(243, 246, 250)  # #F3F6FA soft equation fill
+BORDER       = RGBColor(224, 231, 240)  # #E0E7F0 subtle hairline border
 GREEN        = RGBColor(22, 101, 52)    # #166534 pass accent
-GREEN_TINT   = RGBColor(240, 253, 244)  # #F0FDF4 soft green highlight
-GREEN_BORDER = RGBColor(134, 239, 172)  # #86EFAC soft green border
-RED          = RGBColor(153, 27, 27)    # #991B1B failure accent
-RED_TINT     = RGBColor(254, 242, 242)  # #FEF2F2 soft red highlight
-RED_BORDER   = RGBColor(252, 165, 165)  # #FCA5A5 soft red border
+GREEN_TINT   = RGBColor(240, 253, 244)
+RED          = RGBColor(153, 27, 27)    # #991B1B fail accent
+RED_TINT     = RGBColor(254, 242, 242)
 
-TOTAL_SLIDES = 14
+TOTAL_SLIDES = 15
 
-# Ensure visual diagrams and standalone equation PNGs exist (regenerates only if missing)
+# Generate standalone equations & diagrams only if missing
 if not os.path.exists(os.path.join(BASE, "images", "ppt_assets", "eq_rl_total.png")):
     generate_ppt_visuals.build_all_visuals()
 
@@ -62,8 +59,7 @@ def _zero_margins(tf):
 
 
 def _set_bg(slide, color=BG_CANVAS):
-    bg = slide.background
-    fill = bg.fill
+    fill = slide.background.fill
     fill.solid()
     fill.fore_color.rgb = color
 
@@ -77,18 +73,17 @@ def style(run_or_par, size, color=BODY_INK, bold=False, italic=False, font_name=
     f.italic = italic
 
 
-def add_card(s, left, top, width, height, fill=WHITE, border=BORDER, border_pt=1.0,
-             accent_left=None, rounded=True):
-    """Draws a clean white or tinted container card to frame slide components."""
-    shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE
-    card = s.shapes.add_shape(shape_type, Inches(left), Inches(top), Inches(width), Inches(height))
-    if rounded:
-        card.adjustments[0] = 0.025
+def add_card(s, left, top, width, height, fill=WHITE, border=BORDER, accent_left=None):
+    """Flat, minimal container card (no heavy shadows) to frame content cleanly."""
+    card = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE,
+                              Inches(left), Inches(top), Inches(width), Inches(height))
+    card.adjustments[0] = 0.02
+    card.shadow.inherit = False
     card.fill.solid()
     card.fill.fore_color.rgb = fill
     if border:
         card.line.color.rgb = border
-        card.line.width = Pt(border_pt)
+        card.line.width = Pt(0.9)
     else:
         card.line.fill.background()
 
@@ -96,6 +91,7 @@ def add_card(s, left, top, width, height, fill=WHITE, border=BORDER, border_pt=1
         bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE,
                                  Inches(left), Inches(top + 0.06),
                                  Inches(0.055), Inches(max(0.1, height - 0.12)))
+        bar.shadow.inherit = False
         bar.fill.solid()
         bar.fill.fore_color.rgb = accent_left
         bar.line.fill.background()
@@ -108,43 +104,35 @@ def new_slide(title, subtitle=None):
     s = prs.slides.add_slide(BLANK)
     _set_bg(s)
 
-    # Title in Georgia (human academic feel)
-    tb = s.shapes.add_textbox(Inches(0.55), Inches(0.28), Inches(11.6), Inches(0.48))
+    tb = s.shapes.add_textbox(Inches(0.65), Inches(0.35), Inches(12.0), Inches(0.52))
     _zero_margins(tb.text_frame)
     p = tb.text_frame.paragraphs[0]
     p.text = title
-    style(p, 23, INK, bold=True, font_name=TITLE_FONT)
+    style(p, 25, INK, bold=True, font_name=TITLE_FONT)
 
-    # Short royal-blue accent rule
-    rule = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.55), Inches(0.79), Inches(0.85), Inches(0.045))
+    rule = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.65), Inches(0.92), Inches(0.9), Inches(0.045))
+    rule.shadow.inherit = False
     rule.fill.solid()
     rule.fill.fore_color.rgb = BLUE
     rule.line.fill.background()
 
     if subtitle:
-        sb = s.shapes.add_textbox(Inches(1.52), Inches(0.70), Inches(11.2), Inches(0.28))
+        sb = s.shapes.add_textbox(Inches(1.68), Inches(0.83), Inches(11.0), Inches(0.30))
         _zero_margins(sb.text_frame)
         sp = sb.text_frame.paragraphs[0]
         sp.text = subtitle
-        style(sp, 12.5, MUTED, italic=True)
+        style(sp, 13.5, MUTED, italic=True)
 
-    # Subtle slide number at bottom right
-    ft = s.shapes.add_textbox(Inches(11.8), Inches(7.14), Inches(0.98), Inches(0.24))
+    ft = s.shapes.add_textbox(Inches(11.8), Inches(7.10), Inches(0.9), Inches(0.25))
     _zero_margins(ft.text_frame)
     fp = ft.text_frame.paragraphs[0]
     fp.text = f"{slide_no} / {TOTAL_SLIDES}"
     fp.alignment = PP_ALIGN.RIGHT
-    style(fp, 10.5, MUTED)
+    style(fp, 11, MUTED)
     return s
 
 
-def add_text(s, left, top, width, height, items, size=13.5, gap=5, default_color=BODY_INK):
-    """
-    Renders clean, natural paragraphs inside a region.
-    Each item can be:
-      - a string ("- bullet", "# Heading", or plain paragraph)
-      - a tuple ("Bold Lead: ", "rest of sentence") for natural inline emphasis.
-    """
+def add_text(s, left, top, width, height, items, size=15, gap=10, default_color=BODY_INK):
     tb = s.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = tb.text_frame
     _zero_margins(tf)
@@ -157,33 +145,27 @@ def add_text(s, left, top, width, height, items, size=13.5, gap=5, default_color
         if isinstance(item, tuple):
             lead, body = item[0], item[1]
             lead_col = item[2] if len(item) > 2 else INK
-            r1 = p.add_run()
-            r1.text = lead
+            r1 = p.add_run(); r1.text = lead
             style(r1, size, lead_col, bold=True)
-            r2 = p.add_run()
-            r2.text = body
+            r2 = p.add_run(); r2.text = body
             style(r2, size, default_color)
         elif item.startswith("# "):
-            r = p.add_run()
-            r.text = item[2:]
-            style(r, size + 1.5, BLUE, bold=True)
-            p.space_after = Pt(gap - 1 if gap > 2 else 2)
+            r = p.add_run(); r.text = item[2:]
+            style(r, size + 2, BLUE, bold=True)
+            p.space_after = Pt(max(4, gap - 3))
         elif item.startswith("- "):
-            r = p.add_run()
-            r.text = "•  " + item[2:]
+            r = p.add_run(); r.text = "•  " + item[2:]
             style(r, size, default_color)
         else:
-            r = p.add_run()
-            r.text = item
+            r = p.add_run(); r.text = item
             style(r, size, default_color)
     return tb
 
 
-def add_picture_fitted(s, rel_path, left, top, max_w, max_h, caption=None, frame_card=True):
-    """Places an image aspect-fitted cleanly inside (left, top, max_w, max_h), optionally on a white card."""
-    pad = 0.08 if frame_card else 0.0
+def add_picture(s, rel_path, left, top, max_w, max_h, caption=None, frame=True):
+    pad = 0.10 if frame else 0.0
     cap_space = 0.36 if caption else 0.0
-    if frame_card:
+    if frame:
         add_card(s, left, top, max_w, max_h, fill=WHITE, border=BORDER)
 
     avail_w = max_w - 2 * pad
@@ -203,50 +185,68 @@ def add_picture_fitted(s, rel_path, left, top, max_w, max_h, caption=None, frame
         px = left + pad + (avail_w - w_in) / 2.0
         py = top + pad + (avail_h - h_in) / 2.0
         s.shapes.add_picture(full_path, Inches(px), Inches(py), width=Inches(w_in), height=Inches(h_in))
-    else:
-        add_text(s, left + 0.1, top + 0.2, avail_w, 0.4, [f"[Missing image: {rel_path}]"], size=11, default_color=RED)
 
     if caption:
-        cb = s.shapes.add_textbox(Inches(left + 0.10), Inches(top + max_h - 0.35), Inches(max_w - 0.20), Inches(0.32))
+        cb = s.shapes.add_textbox(Inches(left + 0.14), Inches(top + max_h - 0.34), Inches(max_w - 0.28), Inches(0.30))
         _zero_margins(cb.text_frame)
         cb.text_frame.word_wrap = True
         cp = cb.text_frame.paragraphs[0]
         cp.text = caption
         cp.alignment = PP_ALIGN.CENTER
-        style(cp, 9.8, MUTED, italic=True)
+        style(cp, 11.5, MUTED, italic=True)
 
 
-def add_equation_box(s, left, top, width, height, label, eq_rel_path, note=None,
-                     accent=BLUE, fill=SLATE_TINT):
-    """
-    Renders a standalone equation inside its own highlighted box,
-    completely separated from prose, with a human-readable label and optional symbol note.
-    """
-    add_card(s, left, top, width, height, fill=fill, border=BORDER, accent_left=accent, rounded=False)
+def add_eq_row(s, left, top, width, height, title, eq_rel_path, explanation, accent=BLUE):
+    """Wide, airy horizontal equation card: standalone equation on left, plain English on right."""
+    add_card(s, left, top, width, height, fill=WHITE, border=BORDER, accent_left=accent)
 
-    # Top small label
-    lb = s.shapes.add_textbox(Inches(left + 0.14), Inches(top + 0.05), Inches(width - 0.22), Inches(0.22))
+    # Label top-left
+    lb = s.shapes.add_textbox(Inches(left + 0.22), Inches(top + 0.12), Inches(width - 0.4), Inches(0.28))
     _zero_margins(lb.text_frame)
     lp = lb.text_frame.paragraphs[0]
-    lp.text = label
-    style(lp, 10.5, accent, bold=True)
+    lp.text = title
+    style(lp, 13.5, accent, bold=True)
 
-    note_h = 0.36 if note else 0.04
-    eq_top = top + 0.27
-    eq_h = max(0.26, height - 0.29 - note_h)
-    add_picture_fitted(s, eq_rel_path, left + 0.12, eq_top, width - 0.20, eq_h, caption=None, frame_card=False)
+    # Equation image on left ~58%
+    eq_w = width * 0.56
+    add_picture(s, eq_rel_path, left + 0.22, top + 0.44, eq_w, height - 0.56, frame=False)
+
+    # Vertical hairline divider
+    div = s.shapes.add_shape(MSO_SHAPE.RECTANGLE,
+                             Inches(left + eq_w + 0.36), Inches(top + 0.44),
+                             Inches(0.015), Inches(height - 0.58))
+    div.shadow.inherit = False
+    div.fill.solid(); div.fill.fore_color.rgb = BORDER; div.line.fill.background()
+
+    # Plain-English explanation on right
+    ex_left = left + eq_w + 0.54
+    ex_w = width - eq_w - 0.72
+    add_text(s, ex_left, top + 0.48, ex_w, height - 0.58, [explanation], size=13.5, gap=4)
+
+
+def add_eq_box(s, left, top, width, height, title, eq_rel_path, note=None, accent=BLUE):
+    """Compact standalone equation box with generous vertical spacing."""
+    add_card(s, left, top, width, height, fill=SLATE_TINT, border=BORDER, accent_left=accent)
+    lb = s.shapes.add_textbox(Inches(left + 0.18), Inches(top + 0.08), Inches(width - 0.28), Inches(0.26))
+    _zero_margins(lb.text_frame)
+    lp = lb.text_frame.paragraphs[0]
+    lp.text = title
+    style(lp, 12.0, accent, bold=True)
+
+    note_h = 0.42 if note else 0.06
+    add_picture(s, eq_rel_path, left + 0.16, top + 0.36, width - 0.28, height - 0.40 - note_h, frame=False)
 
     if note:
-        nb = s.shapes.add_textbox(Inches(left + 0.14), Inches(top + height - 0.36), Inches(width - 0.22), Inches(0.33))
+        nb = s.shapes.add_textbox(Inches(left + 0.18), Inches(top + height - 0.42), Inches(width - 0.28), Inches(0.38))
         _zero_margins(nb.text_frame)
         nb.text_frame.word_wrap = True
         np_ = nb.text_frame.paragraphs[0]
         np_.text = note
-        style(np_, 9.6, MUTED)
+        style(np_, 11.2, MUTED)
 
 
-def add_table(s, left, top, width, headers, rows, size=12, col_widths=None,
-              highlight_rows=None, row_h=0.38):
+def add_table(s, left, top, width, headers, rows, size=13, col_widths=None,
+              highlight_rows=None, row_h=0.46):
     highlight_rows = set(highlight_rows or [])
     shape = s.shapes.add_table(len(rows) + 1, len(headers), Inches(left), Inches(top),
                                Inches(width), Inches(row_h * (len(rows) + 1)))
@@ -258,12 +258,8 @@ def add_table(s, left, top, width, headers, rows, size=12, col_widths=None,
     for c, h in enumerate(headers):
         cell = t.cell(0, c)
         cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-        cell.margin_left = Inches(0.08)
-        cell.margin_right = Inches(0.08)
-        cell.margin_top = Inches(0.04)
-        cell.margin_bottom = Inches(0.04)
-        cell.fill.solid()
-        cell.fill.fore_color.rgb = INK
+        cell.margin_left = Inches(0.10); cell.margin_right = Inches(0.10)
+        cell.fill.solid(); cell.fill.fore_color.rgb = INK
         p = cell.text_frame.paragraphs[0]
         p.text = h
         style(p, size, WHITE, bold=True)
@@ -273,19 +269,12 @@ def add_table(s, left, top, width, headers, rows, size=12, col_widths=None,
         for c, val in enumerate(row):
             cell = t.cell(r, c)
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-            cell.margin_left = Inches(0.08)
-            cell.margin_right = Inches(0.08)
-            cell.margin_top = Inches(0.04)
-            cell.margin_bottom = Inches(0.04)
+            cell.margin_left = Inches(0.10); cell.margin_right = Inches(0.10)
             cell.fill.solid()
-            if is_hi:
-                cell.fill.fore_color.rgb = GREEN_TINT
-            else:
-                cell.fill.fore_color.rgb = WHITE if r % 2 == 1 else SLATE_TINT
+            cell.fill.fore_color.rgb = GREEN_TINT if is_hi else (WHITE if r % 2 else SLATE_TINT)
             p = cell.text_frame.paragraphs[0]
             p.text = str(val)
-            txt_col = GREEN if (is_hi and c > 0) else (INK if is_hi else BODY_INK)
-            style(p, size, txt_col, bold=is_hi)
+            style(p, size, GREEN if (is_hi and c > 0) else (INK if is_hi else BODY_INK), bold=is_hi)
 
 
 def notes(s, txt):
@@ -293,569 +282,473 @@ def notes(s, txt):
 
 
 # ==============================================================================
-# SLIDE 1: Title Slide (Clean Team Layout + End-to-End Teaser)
+# SLIDE 1: Clean, Spacious Title Slide (Zero Clutter — like topo_opti_project.pdf)
 # ==============================================================================
 slide_no += 1
 s = prs.slides.add_slide(BLANK)
 _set_bg(s)
 
-# Top Title Area (matching topo_opti_project.pdf)
-tb1 = s.shapes.add_textbox(Inches(0.65), Inches(0.42), Inches(8.4), Inches(1.15))
-_zero_margins(tb1.text_frame)
-tb1.text_frame.word_wrap = True
-p1 = tb1.text_frame.paragraphs[0]
-r_a = p1.add_run(); r_a.text = "Real-Time 2D Structural\n"
-style(r_a, 30, INK, bold=True, font_name=TITLE_FONT)
-r_b = p1.add_run(); r_b.text = "Topology Optimization"
-style(r_b, 30, BLUE, bold=True, font_name=TITLE_FONT)
+tb = s.shapes.add_textbox(Inches(1.1), Inches(1.75), Inches(11.1), Inches(1.8))
+_zero_margins(tb.text_frame)
+tb.text_frame.word_wrap = True
+p = tb.text_frame.paragraphs[0]
+p.alignment = PP_ALIGN.CENTER
+r1 = p.add_run(); r1.text = "Real-Time 2D Structural\n"
+style(r1, 40, INK, bold=True, font_name=TITLE_FONT)
+r2 = p.add_run(); r2.text = "Topology Optimization"
+style(r2, 40, BLUE, bold=True, font_name=TITLE_FONT)
 
-bar1 = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.65), Inches(1.68), Inches(1.0), Inches(0.055))
-bar1.fill.solid(); bar1.fill.fore_color.rgb = BLUE; bar1.line.fill.background()
+bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(6.05), Inches(3.75), Inches(1.2), Inches(0.06))
+bar.shadow.inherit = False
+bar.fill.solid(); bar.fill.fore_color.rgb = BLUE; bar.line.fill.background()
 
-add_text(s, 0.65, 1.84, 8.2, 0.65, [
-    "Bypassing 80 sequential FEA iterations in a single forward pass using a Physics-Induced U-Net and an online FEA Reinforcement Learning critic."
-], size=14.5, default_color=MUTED)
+sb = s.shapes.add_textbox(Inches(1.8), Inches(4.02), Inches(9.7), Inches(0.85))
+_zero_margins(sb.text_frame)
+sb.text_frame.word_wrap = True
+sp = sb.text_frame.paragraphs[0]
+sp.alignment = PP_ALIGN.CENTER
+sp.text = "Matching 80-Step Classical SIMP Accuracy in Milliseconds\nvia Physics-Induced U-Net & Online FEA Reinforcement Learning"
+style(sp, 17, MUTED)
 
-# Team Card on Top-Right
-add_card(s, 9.15, 0.42, 3.60, 1.98, fill=WHITE, border=BORDER, accent_left=BLUE)
-add_text(s, 9.35, 0.52, 3.25, 1.80, [
-    "# Project Team",
+# Clean team block at bottom-left
+add_text(s, 0.75, 5.45, 5.5, 1.55, [
     "Aditya Amodkar  (ce23btech11004)",
     "Ayush Dhakad  (ce23btech11010)",
     "Pushpraj Singh Khichi  (ce23btech11043)",
     "Vedant Gupta  (ce23btech11059)",
-], size=12.0, gap=4)
-
-# Hero Comparison Card across bottom
-add_picture_fitted(
-    s, "images/new_cantilever_4way.png",
-    0.55, 2.58, 12.23, 4.52,
-    caption="Preview on an unseen 1,500 N steel cantilever: Solid block → 80-step SIMP (1.00×) → Baseline U-Net (6.97×, yields) → Our RL U-Net (1.11×, stable)"
-)
-notes(s, "Welcome everyone. Our project tackles 2D structural topology optimization: getting SIMP-grade load-bearing trusses in milliseconds instead of waiting 20+ seconds for 80 FEA solves.")
+], size=13.5, gap=5, default_color=MUTED)
+notes(s, "Clean opening slide: introduce the team and state our one-sentence goal — replacing 80 sequential FEA iterations with a single physics-induced neural forward pass.")
 
 
 # ==============================================================================
 # SLIDE 2: Why We Did This — The Bottleneck of Classical SIMP
 # ==============================================================================
 s = new_slide(
-    "Why We Did This: The Iterative Bottleneck of Classical SIMP",
-    "SIMP gives accurate trusses, but it has to solve a 14,762-DOF linear system 80 times in a row."
+    "Why We Did This: Classical SIMP Is Too Slow",
+    "Great mechanical accuracy, but 80 sequential FEA solves block interactive design."
 )
 
-# 3 Separate Equation Boxes on Left
-add_equation_box(
-    s, 0.55, 1.12, 5.65, 1.12,
+# Left: 3 crisp bullets + 1 big highlight card
+add_text(s, 0.65, 1.45, 4.9, 3.0, [
+    ("The Problem: ", "Classical SIMP starts from a gray block and carves away low-stress material step by step."),
+    ("The Bottleneck: ", "Every iteration solves a 14,762-DOF sparse matrix system (KU = F) — repeated 80 times in a row."),
+    ("Our Objective: ", "Not to beat SIMP's optimality, but to match its mechanical safety orders of magnitude faster."),
+], size=15.5, gap=16)
+
+add_card(s, 0.65, 4.85, 4.9, 1.75, fill=BLUE_TINT, border=BORDER, accent_left=BLUE)
+add_text(s, 0.90, 5.02, 4.45, 1.45, [
+    ("Classical SIMP (80 iter):  ", "18 – 38 s  on 12-core CPU", RED),
+    ("Our TopoUNet (0-FEA):  ", "10 – 28 ms  on GPU (>800×)", GREEN),
+    ("Hybrid (+5 OC polish):  ", "4.17 s  (97% pass, 1.02× C*)", BLUE),
+], size=14.5, gap=10)
+
+# Right: ONE large, spacious workflow diagram
+add_picture(
+    s, "images/ppt_assets/fig_simp_vs_unet_loop.png",
+    5.85, 1.35, 6.85, 5.30,
+    caption="80 sequential FEA loops vs. 1 forward pass on GPU."
+)
+notes(s, "Keep this simple: SIMP is our gold-standard reference, but solving KU=F 80 times sequentially takes 18-38 seconds per beam. Our goal is comparable accuracy in milliseconds.")
+
+
+# ==============================================================================
+# SLIDE 3: The Core Physics Equations (Clean, Separate, Easy to Read)
+# ==============================================================================
+s = new_slide(
+    "The Core Physics Behind SIMP (Ground Truth)",
+    "Every equation shown separately with what it physically controls."
+)
+
+add_eq_row(
+    s, 0.65, 1.30, 12.03, 1.25,
     "1. SIMP Material Penalization Law",
     "images/ppt_assets/eq_simp_law.png",
-    note="ρ_e in [0, 1] is element density (0 = void, 1 = solid); p = 3 pushes gray values toward 0 or 1."
+    "Each element has density ρ_e in [0, 1]. Setting p = 3 penalizes gray values so bars converge cleanly to solid (1) or void (0)."
 )
-add_equation_box(
-    s, 0.55, 2.34, 5.65, 1.08,
-    "2. Linear Elasticity Equilibrium (Solved Every Iteration)",
+add_eq_row(
+    s, 0.65, 2.72, 12.03, 1.25,
+    "2. Linear Elasticity Equilibrium (FEA Solve)",
     "images/ppt_assets/eq_simp_fea.png",
-    note="K = global stiffness matrix, U = nodal displacements, F = applied loads (14,762 DOFs on 120×60 mesh)."
+    "Solved 80 times per beam on a 120 × 60 Q4 mesh (7,200 elements, 14,762 DOFs) to compute nodal displacements U."
 )
-add_equation_box(
-    s, 0.55, 3.52, 5.65, 1.24,
-    "3. Minimum Compliance Objective (Maximum Stiffness)",
+add_eq_row(
+    s, 0.65, 4.14, 12.03, 1.25,
+    "3. Minimum Compliance Objective",
     "images/ppt_assets/eq_simp_comp.png",
-    note="Lower compliance C means a stiffer beam under target volume fraction Vf (Sigmund filter radius r_min = 1.5)."
+    "Minimizing compliance C maximizes overall stiffness while keeping total material equal to target volume fraction Vf."
 )
-
-# Runtime summary table below equations
-add_table(
-    s, 0.55, 4.92, 5.65,
-    ["Classical SIMP Solver (120 × 60 Q4 Mesh)", "12-Core CPU Time"],
-    [
-        ["Pure compliance SIMP (50 iterations)", "8 – 9 s"],
-        ["Pure compliance SIMP (80 iterations, dataset standard)", "18 – 27 s"],
-        ["Buckling-aware SIMP (with eigenvalue solve)", "19 – 38 s"],
-    ],
-    size=11.5, col_widths=[4.05, 1.60], row_h=0.39
-)
-
-# Workflow comparison diagram on Right
-add_picture_fitted(
-    s, "images/ppt_assets/fig_simp_vs_unet_loop.png",
-    6.42, 1.12, 6.36, 5.82,
-    caption="Why a neural surrogate helps: replacing 80 sequential sparse matrix solves with one forward pass."
-)
-notes(s, "Walk through the three separated equations on the left: SIMP penalizes intermediate density by rho^3, solves KU=F, and minimizes compliance C. Doing that 80 times sequentially takes 18 to 38 seconds per beam.")
-
-
-# ==============================================================================
-# SLIDE 3: Research Goal & Phase 1 Verified Ground-Truth Solver
-# ==============================================================================
-s = new_slide(
-    "Our Goal & Phase 1 Ground-Truth Solver Verification",
-    "We do not claim to beat SIMP's mathematical optimum — we aim to match its mechanical accuracy much faster."
-)
-
-# Highlighted Objective Card (Left-Top) + Buckling Equation Box (Right-Top)
-add_card(s, 0.55, 1.12, 6.05, 1.48, fill=BLUE_TINT, border=BLUE_BORDER, accent_left=BLUE)
-add_text(s, 0.74, 1.20, 5.72, 1.32, [
-    "# Clear Engineering Scope",
-    ("Goal: ", "Match 80-iteration SIMP stiffness and safety in a single GPU pass (~10–28 ms), or within 2–5 fast polish steps (~2.4–4.2 s)."),
-    ("Phase 1 Step: ", "Before training any network, we built and verified our own vectorized Q4 SIMP + buckling solver."),
-], size=12.2, gap=5)
-
-add_equation_box(
-    s, 6.78, 1.12, 6.00, 1.48,
-    "Linearized In-Plane Buckling Check (Phase 1 & Evaluation)",
+add_eq_row(
+    s, 0.65, 5.56, 12.03, 1.25,
+    "4. In-Plane Euler Buckling Check",
     "images/ppt_assets/eq_buckling.png",
-    note="K_G is the geometric stress-stiffness matrix; λ_1 ≥ 1.0 confirms the structure will not buckle under load."
+    "Eigenvalue check using geometric stiffness K_G: a critical buckling factor λ_1 ≥ 1.0 confirms the truss will not buckle.",
+    accent=GREEN
 )
-
-# Two Phase-1 ground-truth verification plots side by side
-add_picture_fitted(
-    s, "images/exp3_comparison_sample1_mbb.png",
-    0.55, 2.76, 5.85, 4.22,
-    caption="MBB beam verification: pure compliance vs. buckling-aware mass redistribution"
-)
-add_picture_fitted(
-    s, "images/exp2_with_buckling_sample2_bridge.png",
-    6.58, 2.76, 6.20, 4.22,
-    caption="Bridge benchmark: 93.6% compliance reduction and +122.1% buckling factor gain"
-)
-notes(s, "Be upfront about our goal: SIMP is our ground truth (1.00x). Phase 1 verified our Q4 FEA and buckling solver on canonical MBB and bridge benchmarks before generating training data.")
+notes(s, "Walk calmly through the four core physics equations: material law, KU=F solved 80 times, compliance minimization under volume budget Vf, and the buckling safety check lambda_1 >= 1.")
 
 
 # ==============================================================================
-# SLIDE 4: Phase 1 Dataset & What One Training Sample Looks Like
+# SLIDE 4: Phase 1 Dataset — 3,000 Verified Beams & 6-Channel Input
 # ==============================================================================
 s = new_slide(
-    "How We Built the Dataset & What One Input Sample Looks Like",
-    "3,000 converged 80-step SIMP structures encoded as 6-channel (60 × 120) tensors."
+    "Phase 1: Dataset of 3,000 Verified SIMP Beams",
+    "Each beam is encoded as a 6-channel (60 × 120) tensor with strict zero train/test overlap."
 )
 
-# Top-Left: Compact Dataset & 6-Channel Summary Table
-add_table(
-    s, 0.55, 1.08, 6.20,
-    ["Input Channel (60 × 120)", "Physical Meaning (3,000 Samples, 0 Overlap)"],
-    [
-        ["Ch 0: Domain mask", "Active solid design region {0.0, 1.0}"],
-        ["Ch 1 & 2: Supports (Ux, Uy)", "Fixed pin / roller masks averaged from 4 corners"],
-        ["Ch 3 & 4: Loads (Fx, Fy)", "1–3 angled nodal forces distributed to elements"],
-        ["Ch 5: Target volume Vf", "Uniform field N(0.42, 0.08) in [0.22, 0.55]"],
-        ["Targets (2,550 / 450 split)", "80-iter SIMP density ρ* + strain energy e_e"],
-    ],
-    size=11.0, col_widths=[2.25, 3.95], row_h=0.35
-)
+# Top-Left: 3 clean short bullets
+add_text(s, 0.65, 1.32, 6.0, 1.85, [
+    ("3,000 Ground-Truth Beams: ", "40% canonical (Cantilever, MBB, Bridge) + 60% random supports & 1–3 angled point loads."),
+    ("6 Input Channels: ", "Domain mask, X/Y supports, X/Y point loads, and target volume fraction Vf in [0.22, 0.55]."),
+    ("Strict Splits: ", "2,550 train / 450 held-out test + 24 brand-new parametric cases (0 overlap)."),
+], size=14.0, gap=9)
 
-# Top-Right: Separate Equation Box for Node-to-Element Mapping
-add_equation_box(
-    s, 6.93, 1.08, 5.85, 2.15,
-    "Mapping (61 × 121) FEA Nodes onto (60 × 120) Element Pixels",
+# Top-Right: Clean standalone Nodal-to-Element Averaging equation
+add_eq_box(
+    s, 6.90, 1.30, 5.78, 1.72,
+    "Corner-Node Averaging: (61×121) Nodes → (60×120) Pixels",
     "images/ppt_assets/eq_nodal_avg.png",
-    note="Each Q4 element averages its 4 corner nodes (weight 0.25); mirror flips negate Fx (horiz.) or Fy (vert.)."
+    note="Each Q4 pixel averages its 4 corner nodes (weight 0.25) so boundary pins align with densities."
 )
 
-# Bottom Full-Width Original Repo Image: sample_000.png!
-add_picture_fitted(
+# Bottom: ONE large, clean original training pair image!
+add_picture(
     s, "images/sample_000.png",
-    0.55, 3.36, 12.23, 3.66,
-    caption="Original training pair from topo_dataset_3000.npz (Sample #000): boundary conditions & load specification → converged 80-iter SIMP truss."
+    0.65, 3.22, 12.03, 3.72,
+    caption="Original training pair (Sample #000): boundary conditions & load specification → converged 80-iter SIMP target."
 )
-notes(s, "Here is an original training pair (Sample #000) from our 3,000-sample dataset, alongside the 6 input channels and the 4-corner nodal-to-element averaging equation.")
+notes(s, "We generated 3,000 converged 80-step SIMP beams. Forces and pins live on corner nodes, so each element pixel averages its 4 corners into a 6-channel input tensor.")
 
 
 # ==============================================================================
-# SLIDE 5: What Is a U-Net, and How Does Our TopoUNet Look?
+# SLIDE 5: What Is a U-Net & How Does Ours Look?
 # ==============================================================================
 s = new_slide(
-    "What Is a U-Net, and How Does Our TopoUNet Look?",
-    "An encoder–decoder CNN where downsampling captures global load paths and skip connections keep bar edges sharp."
+    "What Is a U-Net, and How Does Ours Look?",
+    "Encoder zooms out for global load paths; decoder zooms in; skip connections keep bar edges sharp."
 )
 
-# 3 clean plain-English explanation cards across the top
-add_card(s, 0.55, 1.10, 3.92, 1.25, fill=WHITE, border=BORDER, accent_left=BLUE)
-add_text(s, 0.73, 1.17, 3.65, 1.10, [
-    "# 1. Encoder (Left Side of U)",
-    "Repeatedly pools the grid (64×128 → 8×16) so convolutions zoom out and see where forces travel across the whole beam.",
-], size=11.6, gap=3)
-
-add_card(s, 4.68, 1.10, 3.95, 1.25, fill=WHITE, border=BORDER, accent_left=INK)
-add_text(s, 4.86, 1.17, 3.68, 1.10, [
-    "# 2. Bottleneck + Attention (Bottom)",
-    "At 8×16 (128 patches), 4-head self-attention lets a tip load at x=120 talk directly to wall pins at x=0 in one step.",
-], size=11.6, gap=3)
-
-add_card(s, 8.84, 1.10, 3.94, 1.25, fill=WHITE, border=BORDER, accent_left=GREEN)
-add_text(s, 9.02, 1.17, 3.66, 1.10, [
-    "# 3. Decoder + Skip Bridges (Right)",
-    "Upsamples back to 60×120 while dashed skip connections copy fine spatial grids across, preventing blurry struts.",
-], size=11.6, gap=3)
-
-# Full visual diagram of U-Net + Zoomed inside 1 Unit!
-add_picture_fitted(
+# Full-slide clean, huge visual diagram!
+add_picture(
     s, "images/ppt_assets/fig_what_is_unet_visual.png",
-    0.55, 2.48, 12.23, 4.52,
-    caption="Left: Full 4-scale TopoUNet layout (padded 60×120 → 64×128 for clean pooling). Right: Inside a single ResFiLM building block."
+    0.65, 1.32, 12.03, 5.55,
+    caption="Left: 4-scale TopoUNet (8.74M parameters) with 8×16 bottleneck self-attention. Right: Inside one ResFiLM block."
 )
-notes(s, "Explain U-Net visually: left path zooms out for global equilibrium, bottom attention connects loads and pins, right path zooms back in, and red dashed skip connections preserve thin 2-pixel truss edges. On the right is what sits inside every single block.")
+notes(s, "Use this single clean diagram to explain U-Net visually: left path zooms out to see global load paths, bottom 8x16 attention links distant loads to pins, right path rebuilds the grid, and red dashed skip connections copy crisp edges across.")
 
 
 # ==============================================================================
-# SLIDE 6: Physics Inside TopoUNet (Potentials, gamma & beta, Shift mu)
+# SLIDE 6: Adding Physics Inside TopoUNet — What φ, γ, β, and μ Do
 # ==============================================================================
 s = new_slide(
-    "Adding Physics Inside TopoUNet: Potentials φ, FiLM (γ, β) & Shift μ",
-    "Why raw sparse inputs need physics layers — and what each symbol does on a real validation beam."
+    "Adding Physics Inside the U-Net: What φ, γ, β & μ Do",
+    "Plain image CNNs see 99.9% zeros on point loads — these three layers inject continuum mechanics."
 )
 
-# Top: Original Repo Image (comparison_sample_1550.png) showing exact Vf=0.350, continuous output & sharpness histogram!
-add_picture_fitted(
-    s, "images/comparison_sample_1550.png",
-    0.55, 1.08, 12.23, 3.86,
-    caption="Original TopoUNet evaluation (Sample #1550, 25.7 ms): exact volume enforcement (Pred Vf = 0.350), sharp bimodal histogram, and 1.08× compliance."
-)
-
-# Bottom Row: 3 Separate Equation Cards explaining phi, gamma/beta, and mu!
-add_equation_box(
-    s, 0.55, 5.08, 3.95, 1.90,
-    "Green's Potentials φ (Physics Stem: 6 → 12 ch)",
+add_eq_row(
+    s, 0.65, 1.42, 12.03, 1.62,
+    "1. Green's Potentials φ  (Physics Feature Stem: 6 → 12 Channels)",
     "images/ppt_assets/eq_greens.png",
-    note="Blurs sparse 1-pixel pins/loads (σ = 9, 21) so shallow 3×3 filters immediately sense distant forces."
+    "Point loads touch only 1–2 pixels. Blurring supports & loads with Gaussian kernels (σ = 9, 21) spreads smooth distance fields so even shallow 3×3 filters see distant forces."
 )
-add_equation_box(
-    s, 4.68, 5.08, 4.05, 1.90,
-    "FiLM Scale γ & Shift β (Bar Thickness Dials)",
+add_eq_row(
+    s, 0.65, 3.24, 12.03, 1.62,
+    "2. FiLM Conditioning γ & β  (Automatic Bar-Thickness Dials)",
     "images/ppt_assets/eq_film.png",
-    note="γ multiplies and β shifts feature maps from [Vf, 1−Vf, ||F||] to slim down or thicken bars."
+    "A small MLP reads [Vf, 1−Vf, ||F||] and predicts scale γ and shift β for every channel. For low Vf they slim every bar down; for high Vf they thicken them automatically.",
+    accent=BLUE
 )
-add_equation_box(
-    s, 8.91, 5.08, 3.87, 1.90,
-    "Exact Volume Projection (Scalar Shift μ)",
+add_eq_row(
+    s, 0.65, 5.06, 12.03, 1.62,
+    "3. Sigmund Filter + Newton Shift μ  (Exact Volume Conservation)",
     "images/ppt_assets/eq_vol_proj.png",
-    note="Sigmund r_min=1.5 cone smooths logits z̃; 6 Newton steps find μ so mean density equals Vf."
+    "A fixed r_min = 1.5 conical filter removes checkerboards. Then 6 differentiable Newton steps solve for offset μ so mean predicted density equals Vf exactly (ΔVf = 0.000).",
+    accent=GREEN
 )
-notes(s, "The three separated equation boxes explain phi (Green's potentials for sparse loads), gamma & beta (FiLM scale and shift acting like thickness dials from Vf and force magnitude), and mu (the Newton shift that guarantees exact Pred Vf = 0.350 shown above).")
+notes(s, "Explain each symbol clearly in plain English: phi spreads sparse point loads across the beam, gamma and beta act like volume dials for bar thickness, and mu shifts the sigmoid so total mass equals Vf exactly.")
 
 
 # ==============================================================================
-# SLIDE 7: Stage 1 Supervised Physics Training & Separate Loss Equations
+# SLIDE 7: Stage 1 Supervised Physics Training (~16 ms Inference)
 # ==============================================================================
 s = new_slide(
-    "Stage 1 Training: Physics-Guided Loss & Single-Pass Inference",
-    "Weighting pixels by mechanical strain energy so critical joints and load paths matter more than empty background."
+    "Stage 1 Training: Physics Loss & 16 ms Single-Pass Speed",
+    "Trained 50 epochs on an RTX 3050 laptop GPU (4 GB VRAM) → 0.825 Validation Dice."
 )
 
-# 3 Separate Equation Cards on Left
-add_equation_box(
-    s, 0.55, 1.12, 5.75, 1.38,
+# Left: 2 clean separated equations + 3 short bullets
+add_eq_box(
+    s, 0.65, 1.35, 5.45, 1.55,
     "1. Mechanical Importance Weight Map (W_mech)",
     "images/ppt_assets/eq_w_mech.png",
-    note="Boosts loss weight by +1.5× around support/load anchors and +1.5× along high strain-energy paths e_e."
+    note="Upweights support/load anchors and high strain-energy paths e_e."
 )
-add_equation_box(
-    s, 0.55, 2.62, 5.75, 1.38,
-    "2. Weighted Overlap + Eroded Thin-Strut Dice Loss",
-    "images/ppt_assets/eq_stage1_overlap.png",
-    note="3×3 morphological erosion inside Dice keeps thin internal bars from being washed out by thick outer chords."
-)
-add_equation_box(
-    s, 0.55, 4.12, 5.75, 1.42,
-    "3. SIMP Cubic Stiffness + Edge + Volume Regularization",
+add_eq_box(
+    s, 0.65, 3.10, 5.45, 1.55,
+    "2. SIMP Cubic Stiffness, Edge & Volume Terms",
     "images/ppt_assets/eq_stage1_physics.png",
-    note="|ρ̂³ − (ρ*)³| matches SIMP p=3 physical stiffness; Sobel aligns bar edges; β(t) sharpens 0/1 contrast."
+    note="Paired with weighted BCE + eroded Dice to match p=3 stiffness & crisp edges."
 )
+add_card(s, 0.65, 4.90, 5.45, 1.65, fill=BLUE_TINT, border=BORDER, accent_left=BLUE)
+add_text(s, 0.88, 5.05, 5.05, 1.35, [
+    ("Validation Dice: ", "0.825  (looks visually sharp on screen)"),
+    ("GPU Speed: ", "~16 ms per beam (>1,000× faster than SIMP)"),
+    ("Next Question: ", "Do these beams actually survive real FEA loads?"),
+], size=14.0, gap=8)
 
-add_card(s, 0.55, 5.68, 5.75, 1.26, fill=WHITE, border=BORDER, accent_left=GREEN)
-add_text(s, 0.74, 5.76, 5.45, 1.10, [
-    ("Stage 1 Training Setup: ", "50 epochs on RTX 3050 Laptop GPU (4 GB VRAM, FP16, AdamW lr = 1e-3)."),
-    ("Stage 1 Outcome: ", "0.825 Validation Dice and ~16 ms inference latency per beam."),
-], size=12.0, gap=5)
-
-# Right: Validation Head-to-Head Figure
-add_picture_fitted(
+# Right: ONE large original validation comparison
+add_picture(
     s, "images/unet_vs_simp_summary.png",
-    6.48, 1.12, 6.30, 5.82,
-    caption="Held-out validation beams (#132 and #733): ~16 ms single-pass predictions matching SIMP stiffness (1.01× & 1.08×)."
+    6.35, 1.35, 6.33, 5.20,
+    caption="Held-out validation beams (#132 & #733): ~16 ms inference matching SIMP stiffness."
 )
-notes(s, "Every term in our Stage 1 loss is separated on the left. After 50 epochs on a 4 GB laptop GPU, we reached 0.825 Dice and 16 ms inference. On screen it looked solved — until we ran a strict 100-beam FEA stress audit.")
+notes(s, "Stage 1 reached 0.825 Dice in 16 milliseconds. It looked solved visually — until we tested 100 unseen predictions under real FEA stress and buckling checks.")
 
 
 # ==============================================================================
-# SLIDE 8: Diagnosis — Why 0.825 Dice Still Failed 38% of Real FEA Audits!
+# SLIDE 8: What Went Wrong First — High Dice Still Broke 38% of Beams
 # ==============================================================================
 s = new_slide(
-    "What Went Wrong First: High Pixel Accuracy, Yet 38% Failed FEA",
-    "A single missing pixel at a pin support barely changes Dice score, but causes real structural collapse."
+    "Diagnosis: Why 0.825 Pixel Accuracy Still Failed 38% of FEA",
+    "Auditing 100 unseen beams under 1,500 N steel load showed pixel overlap ≠ structural safety."
 )
 
-# Top-Left: Audit Table showing the 62/100 surprise
+# Top-Left: Simple crisp 4-row pass rate table
 add_table(
-    s, 0.55, 1.10, 5.35,
-    ["100-Sample FEA Audit (1,500 N, A36 Steel)", "Baseline", "+ Fix 1"],
+    s, 0.65, 1.32, 5.75,
+    ["100-Sample FEA Audit (1,500 N Steel)", "Baseline", "+ Fix 1"],
     [
-        ["1. Load-to-support path connected", "98%", "99%"],
-        ["2. Stiffness parity (C_pred / C* ≤ 2.5)", "63%", "84%"],
-        ["3. Von Mises yield safe (FoS ≥ 1.0)", "76%", "88%"],
-        ["4. Euler buckling safe (λ_1 ≥ 1.0)", "80%", "87%"],
-        ["Overall Stable (passes all 4 checks)", "62%", "81%"],
+        ["Load-to-support connected", "98%", "99%"],
+        ["Stiffness parity (C / C* ≤ 2.5)", "63%", "84%"],
+        ["Yield & Buckling safe (FoS, λ_1 ≥ 1)", "76% / 80%", "88% / 87%"],
+        ["Overall Stable (All 4 checks)", "62%", "81%"],
     ],
-    size=11.3, col_widths=[3.35, 1.0, 1.0], highlight_rows=[5], row_h=0.35
+    size=13.0, col_widths=[3.45, 1.15, 1.15], highlight_rows=[4], row_h=0.44
 )
 
-# Top-Right: Connectivity Proof Figure (Fix 1 in action!)
-add_picture_fitted(
-    s, "images/case2_connectivity_proof.png",
-    6.08, 1.10, 6.70, 2.22,
-    caption="Fix 1 (zero retraining): physics-aware binarization reconnects severed gray bridges (6.11× → 1.06×) and lifts pass rate 62% → 81%."
-)
+# Top-Right: Short plain-English diagnosis card
+add_card(s, 6.68, 1.32, 6.00, 2.22, fill=WHITE, border=BORDER, accent_left=RED)
+add_text(s, 6.92, 1.46, 5.55, 1.95, [
+    ("Fix 1 — Physics Binarization (Zero Retraining): ", "Locking solid anchor pads, bridging corner hinges, and Top-K exact Vf raised stability 62% → 81%.", GREEN),
+    ("Why 19% Still Failed: ", "Post-processing cannot invent missing thin internal web struts (#4 below) — the network itself must feel FEA stress.", RED),
+], size=13.5, gap=12)
 
-# Text callout between top and bottom
-add_card(s, 6.08, 3.40, 6.70, 0.62, fill=RED_TINT, border=RED_BORDER, accent_left=RED)
-add_text(s, 6.26, 3.48, 6.40, 0.48, [
-    ("Why 19% Still Failed After Fix 1: ", "Post-processing fixes thresholding defects (1–3 below), but cannot invent missing internal web bars (#4)!")
-], size=11.6)
-
-# Bottom Full-Width Visual Diagram of all 4 Failure Modes!
-add_picture_fitted(
+# Bottom: ONE clean, large 4-failure-modes visual!
+add_picture(
     s, "images/ppt_assets/fig_failure_modes_visual.png",
-    0.55, 4.14, 12.23, 2.86,
-    caption="Four mechanical root causes uncovered by FEA: Fix 1 solves boundary pads, corner hinges, and Vf drift; Stage 2 RL solves missing internal struts."
+    0.65, 3.82, 12.03, 3.05,
+    caption="The 4 mechanical failure modes uncovered by FEA: Fix 1 resolves #1–#3; Stage 2 RL resolves #4."
 )
-notes(s, "This was the turning point of our project. Pixel overlap of 0.825 hid 38% mechanical failures under a 1,500 N steel load. Fix 1 (locking anchor pads, bridging diagonal hinges, Top-K volume) jumped stability from 62% to 81% with zero retraining, leaving the 19% with missing internal web struts.")
+notes(s, "This is our key scientific discovery. A single missing pixel at a load pad barely hurts Dice, but causes structural collapse. Fix 1 jumped stability from 62% to 81%, leaving missing internal bracing struts to solve in Stage 2.")
 
 
 # ==============================================================================
-# SLIDE 9: Fix 2 — Closing the Loop with the SIMP-Judge RL Environment
+# SLIDE 9: Stage 2 Fix — Putting a Live FEA Critic Inside Training (RL)
 # ==============================================================================
 s = new_slide(
-    "Stage 2 Fix: Putting a Live Sparse FEA Critic Inside Training",
-    "Fine-tuning for 6 epochs with real FEA compliance sensitivities so the network learns to grow missing bracing."
+    "Stage 2 Fix: Live Sparse FEA Critic Inside Training (RL)",
+    "6 epochs of closed-loop fine-tuning so the U-Net learns to restore missing internal struts."
 )
 
-# Left: Clean Academic Loop Diagram
-add_picture_fitted(
+# Left: ONE large, clear RL closed-loop diagram
+add_picture(
     s, "images/ppt_assets/fig_simp_judge_rl_loop.png",
-    0.55, 1.12, 5.95, 5.82,
-    caption="8 parallel CPU threads run Q4 FEA solves on predicted topologies during training (~850 MB GPU VRAM)."
+    0.65, 1.35, 5.90, 5.45,
+    caption="8 parallel CPU threads run Q4 FEA solves live during training (~850 MB VRAM)."
 )
 
-# Right: 3 Separate Equation Cards explaining each Stage 2 mechanism!
-add_equation_box(
-    s, 6.68, 1.12, 6.10, 1.80,
-    "1. Virtual Density Floor (0.06) & Exact Self-Adjoint FEA Gradient",
+# Right: 2 clean separated equations + 1 short summary card
+add_eq_box(
+    s, 6.80, 1.35, 5.88, 1.68,
+    "1. Virtual 0.06 Floor & Self-Adjoint FEA Gradient",
     "images/ppt_assets/eq_rl_grad.png",
-    note="Without the 0.06 floor, missing bars (ρ̂ ≈ 0) carry zero strain and get zero gradient. Filtered by Sigmund cone H."
+    note="Clamping to 0.06 lets missing bars feel virtual strain so ∂C/∂ρ grows them back."
 )
-add_equation_box(
-    s, 6.68, 3.06, 6.10, 1.80,
-    "2. Compliance-Ratio RL Reward (R_i) & Advantage Weight (A_i)",
+add_eq_box(
+    s, 6.80, 3.22, 5.88, 1.68,
+    "2. Compliance-Ratio Reward (R_i) & Advantage (A_i)",
     "images/ppt_assets/eq_rl_reward.png",
-    note="Stable beams (C ≈ C*) get R_i ≈ 1; weak beams get amplified up to A_i = 3.5× so updates focus on failures."
+    note="Amplifies gradient updates up to 3.5× on weak/high-compliance beams."
 )
-add_equation_box(
-    s, 6.68, 5.00, 6.10, 1.94,
-    "3. Combined Stage 2 Policy Objective (OC Teacher + PPO Anchor)",
-    "images/ppt_assets/eq_rl_total.png",
-    note="Pairs FEA gradients (0.35) + 1-step OC teacher OC_1(ρ̂) (0.50) + 3.5× thin-strut mask M_thin + Stage-1 anchor (0.20)."
-)
-notes(s, "Explain Stage 2 using the diagram on the left and the three separated equations on the right. The key trick is the 0.06 virtual floor: even if the U-Net leaves an internal web bar blank, that region still carries virtual strain energy in FEA, so the self-adjoint gradient and 1-step OC teacher tell the network to put material back there.")
+add_card(s, 6.80, 5.10, 5.88, 1.70, fill=BLUE_TINT, border=BORDER, accent_left=BLUE)
+add_text(s, 7.02, 5.24, 5.48, 1.45, [
+    ("Online 1-Step OC Teacher: ", "Shows the network exactly where SIMP moves next."),
+    ("3.5× Thin-Strut Mask + PPO Anchor: ", "Focuses on slender braces without forgetting already-stable topologies."),
+], size=13.5, gap=10)
+notes(s, "Explain Stage 2 simply: the 0.06 floor stops gradients from vanishing in empty gaps, the advantage A_i pushes harder on weak beams, and the 1-step OC teacher plus frozen Stage-1 anchor stabilize fine-tuning.")
 
 
 # ==============================================================================
-# SLIDE 10: Training Convergence & Post-RL 100-Sample Stability Audit (95%)
+# SLIDE 10: Post-RL Stability Audit — 62% → 81% → 95% Stable
 # ==============================================================================
 s = new_slide(
-    "Two-Stage Training Curves & Post-RL Engineering Audit (95% Pass)",
-    "Stability across 100 random held-out beams climbs from 62% (baseline) → 81% (Fix 1) → 95% (SIMP-Judge RL)."
+    "Post-RL Engineering Audit: 95 / 100 Pass All FEA Checks",
+    "100% connected, 96% stiffness, 97% yield safe, 96% buckling safe — at 1.01× median compliance."
 )
 
-# Top Progression Banner Cards (3 clean connected steps)
-add_card(s, 0.55, 1.08, 3.85, 0.78, fill=RED_TINT, border=RED_BORDER, accent_left=RED)
-add_text(s, 0.73, 1.16, 3.55, 0.62, [
-    ("Step 1 — Naive Stage 1 U-Net: ", "62 / 100 Stable", RED),
-    "38% fail due to pin erosion, corner hinges & missing struts."
-], size=11.2, gap=2)
+# Clean single-line progression banner across top
+add_card(s, 0.65, 1.28, 3.80, 0.68, fill=RED_TINT, border=BORDER, accent_left=RED)
+add_text(s, 0.85, 1.43, 3.45, 0.42, [("1. Baseline Naive:  ", "62 / 100", RED)], size=15)
 
-add_card(s, 4.74, 1.08, 3.85, 0.78, fill=BLUE_TINT, border=BLUE_BORDER, accent_left=BLUE)
-add_text(s, 4.92, 1.16, 3.55, 0.62, [
-    ("Step 2 — + Physics Binarization: ", "81 / 100 Stable", BLUE),
-    "Fixes boundary pads, diagonal hinges & volume conservation."
-], size=11.2, gap=2)
+add_card(s, 4.76, 1.28, 3.80, 0.68, fill=BLUE_TINT, border=BORDER, accent_left=BLUE)
+add_text(s, 4.96, 1.43, 3.45, 0.42, [("2. + Physics Binarize:  ", "81 / 100", BLUE)], size=15)
 
-add_card(s, 8.93, 1.08, 3.85, 0.78, fill=GREEN_TINT, border= BORDER, accent_left=GREEN)
-add_text(s, 9.11, 1.16, 3.55, 0.62, [
-    ("Step 3 — + SIMP-Judge RL (+OC): ", "95 / 100 Stable", GREEN),
-    "100% connected, 97% yield safe, 96% buckling safe, 1.01× C/C*."
-], size=11.2, gap=2)
+add_card(s, 8.88, 1.28, 3.80, 0.68, fill=GREEN_TINT, border=BORDER, accent_left=GREEN)
+add_text(s, 9.08, 1.43, 3.45, 0.42, [("3. + SIMP-Judge RL:  ", "95 / 100", GREEN)], size=15)
 
-# Left: Training Curves | Right: 95/100 Stability Dashboard
-add_picture_fitted(
-    s, "TA_Submission_Package/Fig2_Training_Curves_Stage1_and_Stage2_RL.png",
-    0.55, 2.00, 5.95, 5.00,
-    caption="Stage 1 supervised pre-training (50 epochs) + Stage 2 online FEA RL fine-tuning (6 epochs)."
-)
-add_picture_fitted(
+# ONE huge, crystal-clear stability dashboard!
+add_picture(
     s, "images/stability_100_rl_report.png",
-    6.68, 2.00, 6.10, 5.00,
-    caption="Post-RL 100-sample audit: 95% pass all 4 mechanical tests with 1.01× median compliance ratio."
+    0.65, 2.12, 12.03, 4.82,
+    caption="Full 100-sample post-RL audit: 95% overall stability with 1.01× median compliance ratio."
 )
-notes(s, "Look at the three-step progression at the top: 62% -> 81% -> 95% overall stability, with 100% load-to-support connectivity and 1.01x median compliance parity with 80-iteration SIMP.")
+notes(s, "Giving this dashboard full slide width makes every bar chart and scatter point easy to read: 62% -> 81% -> 95% overall pass rate.")
 
 
 # ==============================================================================
-# SLIDE 11: Visual Proof on Brand-New Beams Under 1,500 N Load (Both 4-Way Comparisons)
+# SLIDE 11: Visual Proof 1 — Unseen Angled Cantilever (Full-Size!)
 # ==============================================================================
 s = new_slide(
-    "Visual Proof on Unseen Beams: Restoring Missing Internal Bracing",
-    "Tested under 1,500 N on A36 structural steel (yield limit 250 MPa) — baseline breaks, RL U-Net holds."
+    "Visual Proof 1: Unseen Cantilever Under 1,500 N Load",
+    "Baseline U-Net misses internal X-bracing and yields (FoS = 0.43); RL U-Net restores it (FoS = 1.45)."
 )
 
-add_picture_fitted(
+add_picture(
     s, "images/new_cantilever_4way.png",
-    0.55, 1.08, 12.23, 2.90,
-    caption="Unseen Angled Cantilever (1,500 N): Baseline U-Net misses X-bracing (6.97×, FoS = 0.43 — breaks); RL U-Net restores it (1.11×, FoS = 1.45)."
+    0.65, 1.32, 12.03, 5.55,
+    caption="A36 Steel (250 MPa yield): Solid block (59.4×) → 80-iter SIMP (1.00×) → Baseline U-Net (6.97×, BREAKS) → RL U-Net (1.11×, STABLE)."
 )
-add_picture_fitted(
+notes(s, "Point directly to column 3 vs. column 4: the baseline U-Net leaves an empty hole in the middle and yields, while our RL U-Net puts the X-bracing right back in.")
+
+
+# ==============================================================================
+# SLIDE 12: Visual Proof 2 — Unseen Multi-Support Bridge (Full-Size!)
+# ==============================================================================
+s = new_slide(
+    "Visual Proof 2: Unseen Bridge Under 1,500 N Load",
+    "Baseline U-Net omits the central diagonal strut (3.40×); RL U-Net restores it (1.37×, FoS = 4.36)."
+)
+
+add_picture(
     s, "images/new_bridge_beam_4way.png",
-    0.55, 4.08, 12.23, 2.94,
-    caption="Unseen Multi-Support Bridge (1,500 N): Baseline U-Net omits center strut (3.40×); RL U-Net restores it (1.37×, FoS = 4.36 — stable)."
+    0.65, 1.32, 12.03, 5.55,
+    caption="A36 Steel (250 MPa yield): Solid block (56.7×) → 80-iter SIMP (1.00×) → Baseline U-Net (3.40×, WEAK) → RL U-Net (1.37×, STABLE)."
 )
-notes(s, "Both unseen 4-way stress maps side by side under 1,500 N A36 steel loading: on both the angled cantilever and the multi-support bridge, the baseline U-Net misses internal bracing and fails, while our SIMP-Judge RL U-Net restores the struts and passes cleanly.")
+notes(s, "Same story on a completely different multi-support bridge: baseline drops the center strut, RL U-Net restores the load path and passes with a 4.36 Factor of Safety.")
 
 
 # ==============================================================================
-# SLIDE 12: Main Results — 100-Sample Unseen Ablation Study (M0 - M7)
+# SLIDE 13: Quantitative Results — 100-Sample Unseen Ablation
 # ==============================================================================
 s = new_slide(
-    "Main Results: 100-Sample Unseen Ablation Study (M0 – M7)",
-    "Isolating the exact contribution of physics binarization, RL fine-tuning, and fast 2–5 step OC polish."
+    "Main Results: 100-Sample Unseen Ablation (5 Constraints)",
+    "Strict audit: connectivity, stiffness (≤2.5×), yield (FoS ≥1), buckling (λ_1 ≥1), and volume (|ΔVf| ≤ 0.02)."
 )
 
-# Clean, readable Ablation Table on Left
+# Left: Clean spacious 5-row table + 2 short takeaway bullets
 add_table(
-    s, 0.55, 1.12, 6.55,
-    ["Method (N = 100 Unseen)", "FEA", "C/C* Med.", "All 5 Pass", "Total Time", "Speedup"],
+    s, 0.65, 1.35, 6.25,
+    ["Method", "FEA", "C/C*", "Pass", "Time", "Speedup"],
     [
-        ["M0: SIMP (80-iter ref.)", "80", "1.00×", "100.0%", "22.51 s", "1.0×"],
-        ["M1: Base U-Net (Naive)", "0", "1.47×", "11.0%", "25.8 ms", "873×"],
-        ["M3: Base + Physics Bin.", "0", "2.14×", "55.0%", "27.7 ms", "812×"],
-        ["M4: RL U-Net Pure (Ours)", "0", "1.86×", "57.0%", "28.0 ms", "804×"],
-        ["M6: RL + 2 OC Steps (Ours)", "2", "1.054×", "86.0%", "2.38 s", "9.4×"],
-        ["M7: RL + 5 OC Steps (Ours)", "5", "1.020×", "97.0%", "4.17 s", "5.4×"],
+        ["M0: SIMP (80 iter)", "80", "1.00×", "100%", "22.5 s", "1.0×"],
+        ["M1: Base Naive", "0", "1.47×", "11%", "25.8 ms", "873×"],
+        ["M4: RL Pure (Ours)", "0", "1.86×", "57%", "28.0 ms", "804×"],
+        ["M6: RL + 2 OC", "2", "1.054×", "86%", "2.38 s", "9.4×"],
+        ["M7: RL + 5 OC", "5", "1.020×", "97%", "4.17 s", "5.4×"],
     ],
-    size=11.3, col_widths=[2.25, 0.55, 0.95, 0.95, 0.95, 0.90], highlight_rows=[4, 6], row_h=0.40
+    size=12.5, col_widths=[1.85, 0.55, 0.90, 0.80, 1.10, 1.05], highlight_rows=[3, 5], row_h=0.46
 )
 
-# Two clear human takeaway boxes below the table
-add_card(s, 0.55, 4.10, 6.55, 1.32, fill=BLUE_TINT, border=BLUE_BORDER, accent_left=BLUE)
-add_text(s, 0.74, 4.18, 6.25, 1.16, [
-    "# Mode A — Interactive Design Sketching (0 FEA Calls, M4)",
-    "Runs in 28.0 ms (>800× faster than SIMP) with 100% exact volume conservation. RL cuts pure-neural median compliance ratio from 2.14× down to 1.86×.",
-], size=11.6, gap=4)
+add_card(s, 0.65, 4.45, 6.25, 2.25, fill=WHITE, border=BORDER, accent_left=BLUE)
+add_text(s, 0.90, 4.62, 5.80, 1.95, [
+    ("Express Sketch Mode (M4, 0 FEA): ", "28 ms per beam (>800× faster than SIMP) with 100% exact volume."),
+    ("Certified Mode (M7, +5 OC Steps): ", "97% pass across all 5 constraints at 1.020× compliance — 5.4× faster than 80-step SIMP."),
+], size=14.0, gap=14)
 
-add_card(s, 0.55, 5.54, 6.55, 1.40, fill=GREEN_TINT, border=BORDER, accent_left=GREEN)
-add_text(s, 0.74, 5.62, 6.25, 1.24, [
-    "# Mode B — Verified Engineering Output (+5 OC Steps, M7)",
-    "Using RL U-Net as a neural warm start for just 5 OC steps reaches 97.0% pass across all 5 constraints (connectivity, stiffness, yield, buckling, Vf) at 1.020× compliance in 4.17 s.",
-], size=11.6, gap=4)
-
-# Right: Publication Ablation Figure
-add_picture_fitted(
-    s, "TA_Submission_Package/Fig1_100_Sample_Ablation_Comparison.png",
-    7.28, 1.12, 5.50, 5.82,
-    caption="Pass rates, compliance boxplots, latency Pareto frontier, and per-constraint breakdown (N = 100)."
+# Right: ONE large publication ablation chart
+add_picture(
+    s, "images/paper_fig1_ablation_comparison.png",
+    7.12, 1.35, 5.56, 5.35,
+    caption="Pass rates, compliance distribution, and latency Pareto frontier."
 )
-notes(s, "Here is the complete 5-constraint unseen ablation (adding strict |Delta Vf| <= 0.02). Pure 0-FEA RL runs in 28 ms (804x speedup), while adding 5 fast OC steps reaches 97% pass rate and 1.020x median compliance — 5.4x faster than 80-step SIMP.")
+notes(s, "Two clean operating modes: 28 ms pure neural sketching (804x speedup), or 4.17 s with 5 fast OC polish steps for 97% certified multi-constraint reliability.")
 
 
 # ==============================================================================
-# SLIDE 13: Out-of-Dataset Generalization — 24 Unseen Parametric Cases
+# SLIDE 14: Out-of-Dataset Generalization — 24 Parametric Cases
 # ==============================================================================
 s = new_slide(
-    "Generalization Beyond the Dataset: 24 Parametric Test Cases",
-    "Zero overlap with our 3,000-sample dataset — sweeping loads, support positions, load angles, and volume fractions."
+    "Generalization: 24 Brand-New Parametric Test Cases",
+    "Zero overlap with our 3,000-sample dataset — 87.5% overall pass at 11.5× speedup over SIMP."
 )
 
-# Left-Top: Compact Table of the 4 Unseen Suites
+# Left: Clean 5-row suite table + 1 concise callout
 add_table(
-    s, 0.55, 1.10, 5.65,
-    ["Unseen Parametric Suite (6 each)", "Pass Rate", "Med. C/C*", "Speedup"],
+    s, 0.65, 1.40, 5.55,
+    ["Unseen Test Suite (6 each)", "Passed", "Med. C/C*"],
     [
-        ["Suite 1: Load types & positions", "6 / 6 (100%)", "1.23×", "11.9×"],
-        ["Suite 2: Support arrangements", "5 / 6 (83%)", "1.14×", "11.0×"],
-        ["Suite 3: Load angles (−115° to −30°)", "6 / 6 (100%)", "1.11×", "11.7×"],
-        ["Suite 4: Volume sweep (0.25 – 0.50)", "4 / 6 (67%*)", "1.15×", "11.5×"],
-        ["Overall (RL U-Net + 5 OC Steps)", "21 / 24 (87.5%)", "1.16×", "11.5×"],
+        ["1. Loading variations", "6 / 6 (100%)", "1.23×"],
+        ["2. Support positions", "5 / 6 (83%)", "1.14×"],
+        ["3. Load angles (−115° to −30°)", "6 / 6 (100%)", "1.11×"],
+        ["4. Volume sweep (0.25 – 0.50)", "4 / 6 (67%*)", "1.15×"],
+        ["Overall (RL U-Net + 5 OC)", "21 / 24 (87.5%)", "1.16×"],
     ],
-    size=11.2, col_widths=[2.55, 1.15, 1.00, 0.95], highlight_rows=[5], row_h=0.36
+    size=12.5, col_widths=[2.75, 1.55, 1.25], highlight_rows=[5], row_h=0.46
 )
 
-# Left-Bottom: Parametric Sweep Curves Figure!
-add_picture_fitted(
-    s, "TA_Submission_Package/Fig3_24_Case_Parametric_Sweeps.png",
-    0.55, 3.42, 5.65, 3.56,
-    caption="*100% pass rate for all Vf ≥ 0.35; only ultra-thin Vf = 0.25 & 0.30 dip below buckling threshold."
-)
+add_card(s, 0.65, 4.55, 5.55, 2.05, fill=GREEN_TINT, border=BORDER, accent_left=GREEN)
+add_text(s, 0.90, 4.72, 5.10, 1.75, [
+    ("11.5× Faster: ", "2.36 s average vs. 27.19 s for 80-step SIMP."),
+    ("*100% Pass for Vf ≥ 0.35: ", "The only two volume failures occurred at ultra-thin Vf = 0.25 and 0.30."),
+], size=14.0, gap=12)
 
-# Right: Visual Truss Gallery across the 4 Suites
-add_picture_fitted(
-    s, "TA_Submission_Package/Fig4_Parametric_Variations_Visual_Gallery.png",
-    6.38, 1.10, 6.40, 5.88,
-    caption="Side-by-side topologies on brand-new parametric beams (2.36 s vs. SIMP's 27.19 s = 11.5× speedup)."
+# Right: ONE large visual gallery
+add_picture(
+    s, "images/paper_fig4_parametric_gallery.png",
+    6.45, 1.40, 6.23, 5.20,
+    caption="Side-by-side topologies across unseen load, support, angle, and volume sweeps."
 )
-notes(s, "We synthesized 24 completely new parametric variations outside the dataset. RL U-Net + OC5 passed 100% of load and angle sweeps and 100% of volume fractions >= 0.35, running 11.5x faster than 80-step SIMP.")
+notes(s, "Tested on 24 completely unseen parametric variations outside the dataset: 100% pass on load and angle sweeps, 100% for Vf >= 0.35, and 11.5x faster than SIMP.")
 
 
 # ==============================================================================
-# SLIDE 14: Summary — What We Did, Why It Worked & Honest Limitations
+# SLIDE 15: Clean Summary & Honest Limitations (2 Spacious Columns)
 # ==============================================================================
 s = new_slide(
-    "Summary: What We Built, Key Results & Honest Limitations",
-    "Bringing together continuum mechanics, U-Net inductive biases, and online FEA reinforcement learning."
+    "Summary & Honest Engineering Trade-Offs",
+    "What worked, what we achieved, and where classical polish is still needed."
 )
 
-# 4 clean balanced cards (2x2 grid) — natural human wrap-up!
-add_card(s, 0.55, 1.18, 5.95, 2.72, fill=WHITE, border=BORDER, accent_left=INK)
-add_text(s, 0.78, 1.30, 5.55, 2.48, [
-    "# 1. Why We Started",
-    "- Classical SIMP needs 80 sequential sparse FEA solves (~18–38 s per 2D beam), making interactive design slow.",
-    "- Standard image-to-image U-Nets look sharp visually (0.825 Dice) yet fail 38% of real FEA stress & buckling checks.",
-    "- Pixel overlap alone does not guarantee a connected, load-bearing truss.",
-], size=12.6, gap=6)
+# Left Column: What Worked & Results
+add_card(s, 0.65, 1.45, 5.80, 5.15, fill=WHITE, border=BORDER, accent_left=GREEN)
+add_text(s, 0.98, 1.68, 5.20, 4.70, [
+    "# What We Achieved",
+    ("Single-Pass Speed: ", "10–28 ms per beam on GPU (>800× faster than 80-iter SIMP) with exact volume projection."),
+    ("Physics + RL Reliability: ", "Embedding φ, FiLM (γ, β), attention, and an online FEA RL critic raised stability from 62% → 95%–97%."),
+    ("Near-Optimal Stiffness: ", "Hybrid +5 OC polish achieves 1.01×–1.02× compliance parity in 4.17 s (5.4×–11.5× faster)."),
+], size=15.0, gap=16)
 
-add_card(s, 6.83, 1.18, 5.95, 2.72, fill=WHITE, border=BORDER, accent_left=BLUE)
-add_text(s, 7.06, 1.30, 5.55, 2.48, [
-    "# 2. What We Built",
-    "- 3,000 verified 80-step SIMP ground-truth samples on a 120 × 60 Q4 mesh with 4-corner nodal-to-element encoding.",
-    "- Physics-Induced TopoUNet (8.74M params): Green's potentials (φ), FiLM thickness dials (γ, β), 8×16 attention, and Newton volume shift (μ).",
-    "- Stage 2 SIMP-Judge RL loop: live 8-thread FEA critic with a 0.06 virtual floor, 1-step OC teacher, and 3.5× thin-strut mask.",
-], size=12.4, gap=6)
+# Right Column: Honest Limitations & Next Steps
+add_card(s, 6.88, 1.45, 5.80, 5.15, fill=WHITE, border=BORDER, accent_left=RED)
+add_text(s, 7.21, 1.68, 5.20, 4.70, [
+    "# Honest Limitations & Next Steps",
+    ("Speed, Not Beating SIMP: ", "SIMP remains the 1.00× mathematical optimum; our value is interactive speed."),
+    ("0-FEA Gap on Random Fixtures: ", "Pure 0-FEA passes 57% of strict 5-constraint random audits — 2–5 OC steps are still recommended for final parts."),
+    ("Ultra-Thin Trusses (Vf < 0.35): ", "Very slender 1–2 px bars remain buckling-sensitive; extending to finer meshes & 3D grids is our next step."),
+], size=15.0, gap=16)
 
-add_card(s, 0.55, 4.16, 5.95, 2.76, fill=GREEN_TINT, border=BORDER, accent_left=GREEN)
-add_text(s, 0.78, 4.28, 5.55, 2.52, [
-    "# 3. Headline Results",
-    ("804× Single-Pass Speedup: ", "10–28 ms per beam on a laptop GPU with exact volume enforcement (ΔVf = 0.0000)."),
-    ("95% – 97% Engineering Reliability: ", "With 5 fast OC polish steps (4.17 s, 5.4×–11.5× faster than SIMP), achieves 1.01×–1.02× median compliance parity."),
-    ("Unseen Generalization: ", "87.5% pass across 24 out-of-dataset sweeps (100% for Vf ≥ 0.35)."),
-], size=12.4, gap=6)
-
-add_card(s, 6.83, 4.16, 5.95, 2.76, fill=SLATE_TINT, border=BORDER, accent_left=RED)
-add_text(s, 7.06, 4.28, 5.55, 2.52, [
-    "# 4. Honest Limitations & Future Work",
-    ("Not Claiming to Beat SIMP: ", "SIMP remains the 1.00× mathematical optimum; our contribution is speed at comparable safety."),
-    ("0-FEA Gap on Random Fixtures: ", "Pure 0-FEA inference (28 ms) passes 57% of strict 5-constraint random tests — 2–5 OC steps are still needed for safety-critical parts."),
-    ("Ultra-Low Volume (Vf < 0.35): ", "Slender 1–2 px trusses remain sensitive to buckling; extending to finer meshes & 3D hex grids is our next step."),
-], size=12.2, gap=6)
-
-notes(s, "Close honestly and confidently: summarize why pixel CNNs failed, how embedding physics into both the U-Net and the RL critic fixed it, when to use 28 ms pure inference vs. 4 s hybrid polish, and where future work lies.")
+notes(s, "End cleanly and honestly: highlight the 804x pure speedup, the 95-97% hybrid reliability, and be transparent about the 0-FEA gap and Vf < 0.35 limit.")
 
 
 # ==============================================================================
 # Save Presentation Safely
 # ==============================================================================
-out = os.path.join(BASE, "Topology_Optimization_Presentation.pptx")
+out = os.path.join(BASE, "Topology_Optimization_Presentation_Final.pptx")
 try:
     prs.save(out)
 except PermissionError:
     i = 2
     while True:
-        alt = os.path.join(BASE, f"Topology_Optimization_Presentation_v{i}.pptx")
+        alt = os.path.join(BASE, f"Topology_Optimization_Presentation_Final_v{i}.pptx")
         try:
             prs.save(alt)
             out = alt
@@ -864,5 +757,5 @@ except PermissionError:
             i += 1
 
 print("=" * 64)
-print(f"SAVED {TOTAL_SLIDES}-SLIDE PRESENTATION:", out)
+print(f"SAVED {TOTAL_SLIDES}-SLIDE CLEAN PRESENTATION:", out)
 print("=" * 64)

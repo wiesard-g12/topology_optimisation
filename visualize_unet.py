@@ -555,7 +555,7 @@ def visualize_stress_recovery(sample_idx=1, material='steel', force_mag=1500.0,
 # =========================================================================
 # MODE 5: MULTI-SAMPLE STATISTICAL SCORECARD
 # =========================================================================
-def visualize_batch_scorecard(dataset_path="topo_dataset_1000.npz", num_samples=50,
+def visualize_batch_scorecard(dataset_path="topo_dataset_3000.npz", num_samples=50,
                               model=None, device=None, output_path="images/unet_viz_scorecard.png"):
     if model is None:
         model, device = load_model()

@@ -3,14 +3,19 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# PyTorch and temporary checkpoints
+# PyTorch and temporary checkpoints (keep production weights)
 *.pt
 *.pth
 !checkpoints/best_unet.pth
+!checkpoints/best_unet_rl.pth
 checkpoints/latest_unet.pth
 
-# Large generated dataset archives (keep test_dataset.npz and topo_dataset_1000.npz)
+# Large temporary dataset archives
 topo_dataset.npz
+
+# Temporary archives and draft presentations
+*.zip
+Topology_Optimization_Presentation_v*.pptx
 
 # Virtual environments
 .env/

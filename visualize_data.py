@@ -773,7 +773,7 @@ def render_buckling_head_to_head(input_tensor, meta_no_buckle, meta_with_buckle,
     print(f"Saved Head-to-Head comparison figure: {os.path.abspath(output_path)}")
 
 
-def visualize_dataset(npz_path='topo_dataset_1000.npz', output_dir='images', max_samples=10):
+def visualize_dataset(npz_path='topo_dataset_3000.npz', output_dir='images', max_samples=10):
     """Backward compatible visualizer for npz dataset files."""
     if not os.path.exists(npz_path):
         print(f"Error: Dataset file '{npz_path}' not found.")
@@ -876,7 +876,7 @@ def visualize_dataset(npz_path='topo_dataset_1000.npz', output_dir='images', max
 
 def main():
     parser = argparse.ArgumentParser(description="Visualize SIMP Topology Optimization Dataset")
-    parser.add_argument("--dataset", type=str, default="topo_dataset_1000.npz", help="Path to .npz dataset file")
+    parser.add_argument("--dataset", type=str, default="topo_dataset_3000.npz", help="Path to .npz dataset file")
     parser.add_argument("--output_dir", type=str, default="images", help="Output directory for PNG visualizations")
     parser.add_argument("--max_samples", type=int, default=10, help="Maximum number of samples to visualize")
     args = parser.parse_args()

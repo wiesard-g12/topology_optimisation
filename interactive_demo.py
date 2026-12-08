@@ -167,8 +167,8 @@ def build_benchmark_problem(case_name, volfrac=0.40, nelx=120, nely=60, load_ang
     return input_tensor, meta
 
 
-def run_demo(case_name='cantilever', volfrac=0.40, sample_idx=None, dataset_path="topo_dataset_1000.npz",
-             checkpoint_path="checkpoints/best_unet.pth", compare_simp=False, simp_iters=40,
+def run_demo(case_name='cantilever', volfrac=0.40, sample_idx=None, dataset_path="topo_dataset_3000.npz",
+             checkpoint_path="checkpoints/best_unet_rl.pth", compare_simp=False, simp_iters=40,
              output_path=None, threshold=0.35):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
